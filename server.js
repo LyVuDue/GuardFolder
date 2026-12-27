@@ -69,7 +69,9 @@ async function writeJSON(file, data) {
 
 async function resolveRoot(input) {
   if (typeof input !== "string" || !input.trim()) throw new UserError("Hãy chọn một thư mục.");
-  const root = path.resolve(input.trim());
+  const cleaned = input.trim().replace(/^["']|["']$/g, "");
+  if (!cleaned) throw new UserError("Hãy chọn một thư mục.");
+  const root = path.resolve(cleaned);
   let info;
   try { info = await fs.lstat(root); }
   catch { throw new UserError("Không tìm thấy thư mục hoặc không có quyền truy cập."); }

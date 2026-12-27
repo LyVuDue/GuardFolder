@@ -165,7 +165,8 @@ function showReport(report) {
   $("json-button").disabled = false;
   $("csv-button").disabled = false;
   $("warning").hidden = true;
-  if (report.errors.length) notify(`Có ${report.errors.length} lỗi khi đọc file. Kết quả có thể chưa đầy đủ: ${report.errors.slice(0, 3).join("; ")}`, true);
+  if (report.canaryTriggered) notify("CẢNH BÁO ĐỎ (RANSOMWARE / XÂM NHẬP): Tệp bẫy Canary Honeypot đã bị sửa hoặc xóa!", true);
+  else if (report.errors.length) notify(`Có ${report.errors.length} lỗi khi đọc file. Kết quả có thể chưa đầy đủ: ${report.errors.slice(0, 3).join("; ")}`, true);
   else if (report.skipped.length) notify(`Đã bỏ qua ${report.skipped.length} liên kết hoặc file đặc biệt.`, true);
   else if (!total) notify("Quét xong: không phát hiện thay đổi.");
   else notify(`Quét xong: phát hiện ${total} thay đổi.`);
@@ -347,11 +348,40 @@ async function loadHistory() {
   } catch {}
 }
 
+async function loadAuditChain() {
+  try {
+    const ch = await api("/api/audit-chain");
+    if (!ch.valid) {
+      $("audit-box").textContent = `CẢNH BÁO DFIR: Chuỗi băm nhật ký bị đứt tại dòng #${ch.brokenAtSeq} (${ch.reason})!`;
+      return;
+    }
+    if (!ch.count) {
+      $("audit-box").textContent = "Nhật ký Hash-Chain: Chưa có sự kiện nào được ghi.";
+      return;
+    }
+    const latest = ch.entries[0];
+    $("audit-box").textContent = `Nhật ký Hash-Chain: HỢP LỆ (${ch.count} sự kiện nối chuỗi SHA-256) · Mới nhất: [${latest.action}] ${latest.summary} (hash ${latest.entryHash.slice(0, 10)}…)`;
+  } catch {}
+}
+
+async function deployCanary() {
+  const folder = $("folder-path").value.trim();
+  if (!folder) return notify("Hãy chọn thư mục trước khi đặt bẫy Canary.", true);
+  try {
+    const d = await post("/api/canary", { path: folder });
+    notify(`Đã đặt tệp bẫy Canary (${d.filename}). Hãy bấm 'Cập nhật bản chuẩn' để khóa chữ ký HMAC cho bẫy này.`);
+    loadAuditChain();
+  } catch (error) { notify(error.message, true); }
+}
+
+$("canary-button").addEventListener("click", deployCanary);
 $("html-button").addEventListener("click", () => exportReport("html"));
 $("json-button").addEventListener("click", () => exportReport("json"));
 $("csv-button").addEventListener("click", () => exportReport("csv"));
 $("folder-path").addEventListener("change", loadHistory);
-$("baseline-button").addEventListener("click", () => setTimeout(loadHistory, 600));
+$("baseline-button").addEventListener("click", () => setTimeout(() => { loadHistory(); loadAuditChain(); }, 700));
+$("check-button").addEventListener("click", () => setTimeout(loadAuditChain, 700));
+loadAuditChain();
 $("browse-button").addEventListener("click", async () => {
   $("picker").hidden = false;
   const current = $("folder-path").value.trim();

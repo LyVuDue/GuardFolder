@@ -7,6 +7,10 @@ const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 const { scan, compare, isWithin } = require("./guardfolder");
 const {
+  CANARY_FILENAME,
+  deployCanaryFile,
+  appendAuditEvent,
+  verifyAuditChain,
   getOrCreateHmacKey,
   signBaselinePayload,
   verifyBaselineSignature,
@@ -108,6 +112,7 @@ async function createBaseline(folder, replace = false) {
   const project = { id, root, baselineFile: path.basename(baselineFile), baselineAt: createdAt, fileCount: Object.keys(result.files).length, signed: true };
   const updated = [project, ...projects.filter(x => x.id !== id)];
   await writeJSON(INDEX_FILE, updated);
+  await appendAuditEvent(DATA_DIR, { action: replace ? "BASELINE_UPDATED" : "BASELINE_CREATED", folder: root, summary: `${project.fileCount} files signed with HMAC-SHA256` });
   return { project, skipped: result.skipped, previousBaselineAt: existing?.baselineAt || null };
 }
 
@@ -128,10 +133,17 @@ async function checkFolder(folder) {
   if (result.errors.length) throw new UserError("Không thể hoàn tất quét; sẽ không báo thiếu file khi còn lỗi đọc.", 422, result.errors);
   const changes = compare(baseline.files, result.files);
   const totalChanges = changes.added.length + changes.modified.length + changes.deleted.length;
+  const canaryTriggered = changes.modified.includes(CANARY_FILENAME) || changes.deleted.includes(CANARY_FILENAME);
+  await appendAuditEvent(DATA_DIR, {
+    action: canaryTriggered ? "CANARY_TRIPWIRE_CRITICAL" : (totalChanges > 0 ? "FIM_CHANGES_DETECTED" : "FIM_CHECK_CLEAN"),
+    folder: root,
+    summary: canaryTriggered ? `CRITICAL: Canary honeypot ${CANARY_FILENAME} touched!` : `Added=${changes.added.length}, Modified=${changes.modified.length}, Deleted=${changes.deleted.length}`,
+  });
   if (totalChanges > 0) {
     const cfg = await readAlertConfig();
     if (cfg.enabled && cfg.botToken && cfg.chatId) {
       const details = [
+        ...(canaryTriggered ? [`CRITICAL TRIPWIRE: Bẫy Canary (${CANARY_FILENAME}) bị tác động!`] : []),
         ...changes.added.map((f) => `THÊM: ${f}`),
         ...changes.modified.map((f) => `SỬA: ${f}`),
         ...changes.deleted.map((f) => `XÓA: ${f}`),
@@ -139,7 +151,7 @@ async function checkFolder(folder) {
       sendTelegramAlert({
         botToken: cfg.botToken,
         chatId: cfg.chatId,
-        text: formatTelegramMessage({ title: `Phát hiện ${totalChanges} thay đổi khi quét FIM`, folder: root, details }),
+        text: formatTelegramMessage({ title: canaryTriggered ? "KHẨN CẤP: BẪY CANARY RANSOMWARE BỊ KÍCH HOẠT!" : `Phát hiện ${totalChanges} thay đổi khi quét FIM`, folder: root, details }),
       }).catch(() => {});
     }
   }
@@ -149,6 +161,7 @@ async function checkFolder(folder) {
     scannedCount: Object.keys(result.files).length,
     baselineSigned: sigCheck.signed,
     signatureValid: sigCheck.valid,
+    canaryTriggered,
     ...changes,
     skipped: result.skipped,
     errors: result.errors
@@ -251,17 +264,24 @@ async function handle(req, res) {
     }
     if (req.method === "GET" && url.pathname === "/api/browse") return json(res, 200, await browse(url.searchParams.get("path")));
     if (req.method === "GET" && url.pathname === "/api/watch/status") return json(res, 200, liveWatcher.status());
+    if (req.method === "GET" && url.pathname === "/api/audit-chain") return json(res, 200, await verifyAuditChain(DATA_DIR));
     if (req.method === "GET" && url.pathname === "/api/alerts/config") {
       const cfg = await readAlertConfig();
       return json(res, 200, { enabled: Boolean(cfg.enabled), chatId: cfg.chatId || "", hasToken: Boolean(cfg.botToken) });
     }
-    if (req.method === "POST" && ["/api/baseline", "/api/check", "/api/watch/start", "/api/watch/stop", "/api/alerts/config", "/api/alerts/test"].includes(url.pathname)) {
+    if (req.method === "POST" && ["/api/baseline", "/api/check", "/api/canary", "/api/watch/start", "/api/watch/stop", "/api/alerts/config", "/api/alerts/test"].includes(url.pathname)) {
       if (req.headers.origin !== `http://${host}` || req.headers["x-guardfolder-ui"] !== "1") {
         throw new UserError("Yêu cầu không đến từ giao diện cục bộ.", 403);
       }
       const body = await readBody(req);
       if (url.pathname === "/api/baseline") return json(res, 200, await createBaseline(body.path, body.replace === true));
       if (url.pathname === "/api/check") return json(res, 200, await checkFolder(body.path));
+      if (url.pathname === "/api/canary") {
+        const root = await resolveRoot(body.path);
+        const deployed = await deployCanaryFile(root);
+        await appendAuditEvent(DATA_DIR, { action: "CANARY_DEPLOYED", folder: root, summary: `Deployed ${deployed.filename}` });
+        return json(res, 200, deployed);
+      }
       if (url.pathname === "/api/watch/start") {
         const root = await resolveRoot(body.path);
         const status = liveWatcher.start(root, async (ev) => {

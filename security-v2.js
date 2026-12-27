@@ -153,7 +153,90 @@ class FolderWatcher {
   }
 }
 
+const CANARY_FILENAME = "!00-Confidential-Payroll-2026.canary.txt";
+
+async function deployCanaryFile(folderPath) {
+  const full = path.join(folderPath, CANARY_FILENAME);
+  const content = [
+    "CONFIDENTIAL INTERNAL RECORD — DO NOT MODIFY OR DELETE",
+    `Canary Token ID: ${crypto.randomUUID()}`,
+    `Deployed At: ${new Date().toISOString()}`,
+    "Managed by GuardFolder Ransomware & Intrusion Tripwire.",
+    "",
+  ].join("\n");
+  await fsp.writeFile(full, content, "utf8");
+  return { filename: CANARY_FILENAME, fullPath: full };
+}
+
+function computeAuditEntryHash({ seq, timestamp, action, folder, summary, prevHash }) {
+  return crypto
+    .createHash("sha256")
+    .update(`${seq}|${timestamp}|${action}|${folder}|${summary}|${prevHash}`)
+    .digest("hex");
+}
+
+async function appendAuditEvent(dataDir, { action, folder, summary }) {
+  await fsp.mkdir(dataDir, { recursive: true });
+  const logFile = path.join(dataDir, "audit-chain.jsonl");
+  let prevHash = "0".repeat(64);
+  let seq = 1;
+  try {
+    const raw = (await fsp.readFile(logFile, "utf8")).trim();
+    if (raw) {
+      const lines = raw.split(/\r?\n/);
+      const last = JSON.parse(lines[lines.length - 1]);
+      prevHash = last.entryHash;
+      seq = Number(last.seq || lines.length) + 1;
+    }
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  const entry = {
+    seq,
+    timestamp: new Date().toISOString(),
+    action: String(action),
+    folder: String(folder || ""),
+    summary: String(summary || ""),
+    prevHash,
+  };
+  entry.entryHash = computeAuditEntryHash(entry);
+  await fsp.appendFile(logFile, JSON.stringify(entry) + "\n", "utf8");
+  return entry;
+}
+
+async function verifyAuditChain(dataDir) {
+  const logFile = path.join(dataDir, "audit-chain.jsonl");
+  let raw = "";
+  try {
+    raw = (await fsp.readFile(logFile, "utf8")).trim();
+  } catch (err) {
+    if (err.code === "ENOENT") return { valid: true, count: 0, entries: [] };
+    throw err;
+  }
+  if (!raw) return { valid: true, count: 0, entries: [] };
+
+  const lines = raw.split(/\r?\n/);
+  let expectedPrev = "0".repeat(64);
+  const entries = [];
+  for (let i = 0; i < lines.length; i++) {
+    let parsed;
+    try { parsed = JSON.parse(lines[i]); }
+    catch { return { valid: false, brokenAtSeq: i + 1, reason: "Malformed JSON log line", count: lines.length, entries }; }
+    const expectedHash = computeAuditEntryHash(parsed);
+    if (parsed.seq !== i + 1 || parsed.prevHash !== expectedPrev || parsed.entryHash !== expectedHash) {
+      return { valid: false, brokenAtSeq: i + 1, reason: "Hash-chain link broken (log tampering or line deletion detected)", count: lines.length, entries };
+    }
+    expectedPrev = parsed.entryHash;
+    entries.push(parsed);
+  }
+  return { valid: true, count: entries.length, entries: entries.slice(-10).reverse() };
+}
+
 module.exports = {
+  CANARY_FILENAME,
+  deployCanaryFile,
+  appendAuditEvent,
+  verifyAuditChain,
   getOrCreateHmacKey,
   signBaselinePayload,
   verifyBaselineSignature,

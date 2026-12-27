@@ -1,6 +1,10 @@
 # GuardFolder
 
-GuardFolder là ứng dụng ATTT cục bộ để kiểm tra tính toàn vẹn file. Ứng dụng tạo bản chuẩn SHA-256 cho một thư mục, rồi báo file nào được thêm, sửa hoặc xóa. Giao diện tiếng Việt chạy trên trình duyệt của máy bạn. Không cần tài khoản, Internet hoặc thư viện Node.js bên ngoài.
+[![CI](https://github.com/LyVuDue/GuardFolder/actions/workflows/ci.yml/badge.svg)](https://github.com/LyVuDue/GuardFolder/actions/workflows/ci.yml)
+
+GuardFolder là ứng dụng ATTT cục bộ để kiểm tra tính toàn vẹn file (FIM), phát hiện giả mạo bản chuẩn bằng chữ ký **HMAC-SHA256**, đặt bẫy **Canary Honeypot** chống Ransomware và lưu nhật ký điều tra số nối chuỗi băm (**Hash-Chained Audit Trail**).
+
+![GuardFolder Architecture](docs/architecture.drawio.png)
 
 ## Mở ứng dụng
 

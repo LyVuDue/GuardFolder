@@ -297,6 +297,7 @@ function startServer({ port = 0, launchBrowser = true } = {}) {
       else res.end();
     });
   });
+  server.on("close", () => liveWatcher.stop());
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, "127.0.0.1", () => {

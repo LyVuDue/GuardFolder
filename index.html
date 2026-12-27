@@ -31,10 +31,10 @@
           <div class="action-row"><button id="baseline-button" class="btn btn-primary" type="button">Tạo bản chuẩn</button><button id="check-button" class="btn btn-dark" type="button">Quét thay đổi</button><button id="watch-button" class="btn btn-outline" type="button">Bật giám sát Real-time</button><span id="action-note" class="action-note">Chưa chọn thư mục</span></div>
         </section>
 
-        <section class="panel" aria-labelledby="pro-heading" style="margin-top:16px">
+        <section class="panel target-panel v2-panel" aria-labelledby="pro-heading">
           <div class="panel-heading"><div><h2 id="pro-heading">GuardFolder v2.0 — Giám sát thời gian thực &amp; Cảnh báo Telegram</h2><p>Bản chuẩn được ký chống giả mạo bằng <strong>HMAC-SHA256</strong>. Có thể bật giám sát sự kiện file trực tiếp và đẩy cảnh báo qua Telegram Bot.</p></div><span id="watch-pill" class="step-pill">TẮT</span></div>
-          <div class="path-row" style="margin-top:8px"><input id="tg-token" type="password" placeholder="Telegram Bot Token (tùy chọn)"><input id="tg-chat" type="text" placeholder="Telegram Chat ID"><button id="tg-save" class="btn btn-outline" type="button">Lưu cảnh báo</button><button id="tg-test" class="btn btn-outline" type="button">Thử gửi</button></div>
-          <div id="watch-feed" class="muted" style="margin-top:10px;font-family:Consolas,monospace;font-size:12px">Chưa bật giám sát thời gian thực.</div>
+          <div class="path-row v2-row"><input id="tg-token" type="password" placeholder="Telegram Bot Token (tùy chọn)"><input id="tg-chat" type="text" placeholder="Telegram Chat ID"><button id="tg-save" class="btn btn-outline" type="button">Lưu cảnh báo</button><button id="tg-test" class="btn btn-outline" type="button">Thử gửi</button></div>
+          <div id="watch-feed" class="muted v2-feed">Chưa bật giám sát thời gian thực.</div>
         </section>
 
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

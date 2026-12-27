@@ -328,7 +328,14 @@ $("tg-test").addEventListener("click", testTelegram);
 api("/api/alerts/config").then(cfg => { if (cfg.chatId) $("tg-chat").value = cfg.chatId; }).catch(() => {});
 refreshWatchStatus();
 
-$("folder-path").addEventListener("input", () => { state.report = null; resetReport(); renderProjects(); renderActions(); });
+$("folder-path").addEventListener("input", () => {
+  state.report = null;
+  resetReport();
+  renderProjects();
+  renderActions();
+  if (selectedProject()) loadHistory();
+  else $("history-box").textContent = "Lịch sử bản chuẩn: Chọn thư mục đã lưu để xem các snapshot đã ký HMAC-SHA256.";
+});
 $("baseline-button").addEventListener("click", baseline);
 $("check-button").addEventListener("click", check);
 $("filter").addEventListener("change", renderTable);
@@ -369,11 +376,15 @@ async function loadAuditChain() {
 async function deployCanary() {
   const folder = $("folder-path").value.trim();
   if (!folder) return notify("Hãy chọn thư mục trước khi đặt bẫy Canary.", true);
+  setBusy(true);
   try {
     const d = await post("/api/canary", { path: folder });
-    notify(`Đã đặt tệp bẫy Canary (${d.filename}). Hãy bấm 'Cập nhật bản chuẩn' để khóa chữ ký HMAC cho bẫy này.`);
+    await refreshProjects();
+    setPath(d.project.root);
+    notify(`Đã đặt bẫy Canary (${d.filename}) và tự động ký khóa bản chuẩn HMAC-SHA256 (${d.project.fileCount} file)!`);
     loadAuditChain();
   } catch (error) { notify(error.message, true); }
+  finally { setBusy(false); }
 }
 
 $("canary-button").addEventListener("click", deployCanary);

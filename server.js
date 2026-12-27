@@ -280,7 +280,8 @@ async function handle(req, res) {
         const root = await resolveRoot(body.path);
         const deployed = await deployCanaryFile(root);
         await appendAuditEvent(DATA_DIR, { action: "CANARY_DEPLOYED", folder: root, summary: `Deployed ${deployed.filename}` });
-        return json(res, 200, deployed);
+        const sealed = await createBaseline(root, true);
+        return json(res, 200, { ...deployed, project: sealed.project });
       }
       if (url.pathname === "/api/watch/start") {
         const root = await resolveRoot(body.path);

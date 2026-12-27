@@ -43,7 +43,7 @@ CLI và giao diện dùng hai kiểu lưu baseline riêng. Mã thoát CLI: `0` k
 Chạy `node --test` trong thư mục chương trình.
 
 
-## Nâng cấp GuardFolder Pro v2.0
+## Nâng cấp GuardFolder v2.0
 - **Chữ ký chống giả mạo HMAC-SHA256 (`security-v2.js`):** Tự động sinh khóa bí mật cục bộ (`data/hmac.key`) và ký toàn bộ tệp bản chuẩn; phát hiện ngay nếu kẻ tấn công chỉnh sửa file `baseline.json`.
 - **Giám sát thời gian thực (`fs.watch`):** Theo dõi thay đổi file theo thời gian thực ngay trên giao diện Web (`/api/watch/start`, `/api/watch/stop`, `/api/watch/status`).
 - **Cảnh báo Telegram Bot:** Gửi thông báo tức thời qua Telegram Bot API khi phát hiện file bị thêm/sửa/xóa lúc quét hoặc từ Real-time Watcher.

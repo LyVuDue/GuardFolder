@@ -46,7 +46,7 @@ test("formats and sends Telegram alert using mock fetch", async () => {
     folder: "D:\\SecretProject",
     details: ["SỬA: config.json", "THÊM: shell.php"],
   });
-  assert.ok(msg.includes("GuardFolder Pro v2.0"));
+  assert.ok(msg.includes("GuardFolder v2.0"));
   assert.ok(msg.includes("shell.php"));
 
   let calledUrl = "";

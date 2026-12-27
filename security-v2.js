@@ -59,7 +59,7 @@ function verifyBaselineSignature(baseline, keyHex) {
 
 function formatTelegramMessage({ title, folder, details = [], timestamp = new Date().toISOString() }) {
   const lines = [
-    `[GuardFolder Pro v2.0] ${title}`,
+    `[GuardFolder v2.0] ${title}`,
     `Folder: ${folder}`,
     `Time: ${timestamp}`,
   ];

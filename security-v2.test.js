@@ -22,9 +22,12 @@ test("Hash-chained audit trail verifies intact chain and detects deleted/tampere
     const canary = await deployCanaryFile(temp);
     assert.ok(canary.filename.includes(".canary.txt"));
 
-    await appendAuditEvent(temp, { action: "BASELINE_CREATED", folder: "D:\\App", summary: "10 files" });
-    await appendAuditEvent(temp, { action: "FIM_CHECK_CLEAN", folder: "D:\\App", summary: "0 changes" });
-    await appendAuditEvent(temp, { action: "FIM_CHANGES_DETECTED", folder: "D:\\App", summary: "1 modified" });
+    // Fire 3 concurrent audit writes to verify Promise queue serialization preserves hash chain
+    await Promise.all([
+      appendAuditEvent(temp, { action: "BASELINE_CREATED", folder: "D:\\App", summary: "10 files" }),
+      appendAuditEvent(temp, { action: "FIM_CHECK_CLEAN", folder: "D:\\App", summary: "0 changes" }),
+      appendAuditEvent(temp, { action: "FIM_CHANGES_DETECTED", folder: "D:\\App", summary: "1 modified" }),
+    ]);
 
     const ok = await verifyAuditChain(temp);
     assert.equal(ok.valid, true);

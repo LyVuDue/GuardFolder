@@ -285,12 +285,20 @@ async function handle(req, res) {
       if (url.pathname === "/api/watch/start") {
         const root = await resolveRoot(body.path);
         const status = liveWatcher.start(root, async (ev) => {
+          const isCanary = ev.filename === CANARY_FILENAME || ev.filename.endsWith("/" + CANARY_FILENAME);
+          if (isCanary) {
+            appendAuditEvent(DATA_DIR, { action: "CANARY_TRIPWIRE_CRITICAL", folder: root, summary: `Real-time watcher caught ${ev.eventType} on ${ev.filename}` }).catch(() => {});
+          }
           const cfg = await readAlertConfig();
           if (cfg.enabled && cfg.botToken && cfg.chatId) {
             sendTelegramAlert({
               botToken: cfg.botToken,
               chatId: cfg.chatId,
-              text: formatTelegramMessage({ title: "Cảnh báo Real-Time Watcher", folder: root, details: [`${ev.eventType.toUpperCase()}: ${ev.filename}`] }),
+              text: formatTelegramMessage({
+                title: isCanary ? "KHẨN CẤP: BẪY CANARY RANSOMWARE BỊ KÍCH HOẠT (REAL-TIME)!" : "Cảnh báo Real-Time Watcher",
+                folder: root,
+                details: [`${ev.eventType.toUpperCase()}: ${ev.filename}`],
+              }),
             }).catch(() => {});
           }
         });

@@ -175,33 +175,39 @@ function computeAuditEntryHash({ seq, timestamp, action, folder, summary, prevHa
     .digest("hex");
 }
 
+let auditWriteQueue = Promise.resolve();
+
 async function appendAuditEvent(dataDir, { action, folder, summary }) {
-  await fsp.mkdir(dataDir, { recursive: true });
-  const logFile = path.join(dataDir, "audit-chain.jsonl");
-  let prevHash = "0".repeat(64);
-  let seq = 1;
-  try {
-    const raw = (await fsp.readFile(logFile, "utf8")).trim();
-    if (raw) {
-      const lines = raw.split(/\r?\n/);
-      const last = JSON.parse(lines[lines.length - 1]);
-      prevHash = last.entryHash;
-      seq = Number(last.seq || lines.length) + 1;
+  const task = auditWriteQueue.then(async () => {
+    await fsp.mkdir(dataDir, { recursive: true });
+    const logFile = path.join(dataDir, "audit-chain.jsonl");
+    let prevHash = "0".repeat(64);
+    let seq = 1;
+    try {
+      const raw = (await fsp.readFile(logFile, "utf8")).trim();
+      if (raw) {
+        const lines = raw.split(/\r?\n/);
+        const last = JSON.parse(lines[lines.length - 1]);
+        prevHash = last.entryHash;
+        seq = Number(last.seq || lines.length) + 1;
+      }
+    } catch (err) {
+      if (err.code !== "ENOENT") throw err;
     }
-  } catch (err) {
-    if (err.code !== "ENOENT") throw err;
-  }
-  const entry = {
-    seq,
-    timestamp: new Date().toISOString(),
-    action: String(action),
-    folder: String(folder || ""),
-    summary: String(summary || ""),
-    prevHash,
-  };
-  entry.entryHash = computeAuditEntryHash(entry);
-  await fsp.appendFile(logFile, JSON.stringify(entry) + "\n", "utf8");
-  return entry;
+    const entry = {
+      seq,
+      timestamp: new Date().toISOString(),
+      action: String(action),
+      folder: String(folder || ""),
+      summary: String(summary || ""),
+      prevHash,
+    };
+    entry.entryHash = computeAuditEntryHash(entry);
+    await fsp.appendFile(logFile, JSON.stringify(entry) + "\n", "utf8");
+    return entry;
+  });
+  auditWriteQueue = task.catch(() => {});
+  return task;
 }
 
 async function verifyAuditChain(dataDir) {

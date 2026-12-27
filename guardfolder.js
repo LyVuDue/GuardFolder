@@ -49,10 +49,12 @@ async function loadGuardIgnore(root) {
 }
 
 function isIgnored(relative, name, patterns) {
-  for (const p of patterns) {
+  for (const raw of patterns) {
+    const p = raw.replace(/\\/g, "/").replace(/\/+$/, "");
+    if (!p) continue;
     if (p.startsWith("*.")) {
       if (name.toLowerCase().endsWith(p.slice(1).toLowerCase())) return true;
-    } else if (relative === p || name === p || relative.startsWith(p.replace(/\/$/, "") + "/")) {
+    } else if (relative === p || name === p || relative.startsWith(p + "/")) {
       return true;
     }
   }

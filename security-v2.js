@@ -6,7 +6,7 @@ const fsp = require("node:fs/promises");
 const path = require("node:path");
 
 /**
- * GuardFolder Pro v2.0 Security Module
+ * GuardFolder v2.0 Security Module
  * - HMAC-SHA256 baseline signing & tamper verification
  * - Real-time recursive folder watcher (fs.watch)
  * - Telegram Bot API alert webhook integration
@@ -106,6 +106,7 @@ class FolderWatcher {
 
     this.watcher = fs.watch(folderPath, { recursive: true }, (eventType, filename) => {
       const rel = filename ? String(filename).split(path.sep).join("/") : "(unknown)";
+      if (rel === ".git" || rel.startsWith(".git/")) return;
       const now = Date.now();
       const dedupKey = `${eventType}:${rel}`;
       if (now - (this.lastEventMap.get(dedupKey) || 0) < 400) return;

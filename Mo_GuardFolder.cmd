@@ -1,4 +1,5 @@
 @echo off
+title GuardFolder (127.0.0.1:4105)
 cd /d "%~dp0"
 where node >nul 2>&1
 if errorlevel 1 (

@@ -194,6 +194,7 @@ async function baseline() {
     setPath(result.project.root);
     notify(`Đã lưu bản chuẩn cho ${result.project.fileCount} file. Bấm Quét thay đổi để kiểm tra.`);
     if (result.skipped.length) $("action-note").textContent += ` · Bỏ qua ${result.skipped.length} mục`;
+    await loadAuditChain();
   } catch (error) { notify(error.message, true); }
   finally { setBusy(false); }
 }
@@ -205,8 +206,14 @@ async function check() {
   resetReport();
   setBusy(true);
   $("toast").hidden = true; $("warning").hidden = true;
-  try { showReport(await post("/api/check", { path: folder })); }
-  catch (error) { notify(error.message, true); }
+  try {
+    showReport(await post("/api/check", { path: folder }));
+    await loadAuditChain();
+  }
+  catch (error) {
+    notify(error.message, true);
+    loadAuditChain();
+  }
   finally { setBusy(false); }
 }
 
@@ -392,8 +399,6 @@ $("html-button").addEventListener("click", () => exportReport("html"));
 $("json-button").addEventListener("click", () => exportReport("json"));
 $("csv-button").addEventListener("click", () => exportReport("csv"));
 $("folder-path").addEventListener("change", loadHistory);
-$("baseline-button").addEventListener("click", () => setTimeout(() => { loadHistory(); loadAuditChain(); }, 700));
-$("check-button").addEventListener("click", () => setTimeout(loadAuditChain, 700));
 loadAuditChain();
 $("browse-button").addEventListener("click", async () => {
   $("picker").hidden = false;

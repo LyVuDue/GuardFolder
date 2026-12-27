@@ -49,7 +49,7 @@ test("Hash-chained audit trail verifies intact chain and detects deleted/tampere
 test(".guardignore excludes matching files and folders during scan", async () => {
   const temp = await fs.mkdtemp(path.join(__dirname, "test-ignore-"));
   try {
-    await fs.writeFile(path.join(temp, ".guardignore"), "*.tmp\ncache\n");
+    await fs.writeFile(path.join(temp, ".guardignore"), "*.tmp\ncache/\n");
     await fs.writeFile(path.join(temp, "app.js"), "console.log(1);");
     await fs.writeFile(path.join(temp, "debug.tmp"), "temp");
     await fs.mkdir(path.join(temp, "cache"));
@@ -58,7 +58,7 @@ test(".guardignore excludes matching files and folders during scan", async () =>
     assert.ok("app.js" in res.files);
     assert.ok(!("debug.tmp" in res.files));
     assert.ok(!("cache/data.bin" in res.files));
-    assert.ok(res.skipped.some((s) => s.includes(".guardignore")));
+    assert.ok(res.skipped.includes("cache (.guardignore)"), "Trailing-slash folder in .guardignore must skip directory directly");
   } finally {
     await fs.rm(temp, { recursive: true, force: true });
   }

@@ -127,6 +127,11 @@ async function checkFolder(folder) {
   const hmacKey = await getOrCreateHmacKey(DATA_DIR);
   const sigCheck = verifyBaselineSignature(baseline, hmacKey);
   if (sigCheck.signed && !sigCheck.valid) {
+    await appendAuditEvent(DATA_DIR, {
+      action: "BASELINE_HMAC_TAMPERED",
+      folder: root,
+      summary: `CRITICAL: Baseline ${project.baselineFile} failed HMAC-SHA256 verification!`,
+    });
     throw new UserError("CẢNH BÁO NGHIÊM TRỌNG: Chữ ký HMAC-SHA256 của tệp bản chuẩn không khớp! Bản chuẩn có thể đã bị chỉnh sửa trái phép.", 409);
   }
   const result = await scan(root);
@@ -323,7 +328,7 @@ async function handle(req, res) {
         const result = await sendTelegramAlert({
           botToken,
           chatId,
-          text: formatTelegramMessage({ title: "Kiểm thử kết nối Telegram thành công", folder: body.path || "(Test)", details: ["GuardFolder Pro v2.0 sẵn sàng gửi cảnh báo."] }),
+          text: formatTelegramMessage({ title: "Kiểm thử kết nối Telegram thành công", folder: body.path || "(Test)", details: ["GuardFolder v2.0 sẵn sàng gửi cảnh báo."] }),
         });
         return json(res, 200, result);
       }
@@ -366,6 +371,18 @@ function startServer({ port = 0, launchBrowser = true } = {}) {
   });
 }
 
-if (require.main === module) startServer().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) {
+  const cliPort = Number(process.env.PORT || 4105);
+  startServer({ port: cliPort, launchBrowser: true }).catch(error => {
+    if (error && error.code === "EADDRINUSE") {
+      const url = `http://127.0.0.1:${cliPort}/`;
+      console.log(`GuardFolder đã đang chạy tại ${url}`);
+      openBrowser(url);
+      process.exit(0);
+    }
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
 
 module.exports = { startServer, createBaseline, checkFolder, browse, resolveRoot };

@@ -12,7 +12,7 @@ GuardFolder là ứng dụng ATTT cục bộ để kiểm tra tính toàn vẹn 
 2. Nhấp đúp `Mo_GuardFolder.cmd` trong `D:\DuAn_CNTT_ATTT\GuardFolder`. Trình duyệt sẽ tự mở giao diện.
 3. Giữ cửa sổ dòng lệnh mở khi sử dụng. Đóng cửa sổ đó để dừng ứng dụng.
 
-Nếu trình duyệt không tự mở, sao chép địa chỉ `http://127.0.0.1:...` được in trong cửa sổ dòng lệnh vào thanh địa chỉ trình duyệt.
+Nếu trình duyệt không tự mở, truy cập địa chỉ `http://127.0.0.1:4105/` được in trong cửa sổ dòng lệnh.
 
 ## Cách dùng
 

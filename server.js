@@ -223,6 +223,32 @@ async function handle(req, res) {
       return res.end(body);
     }
     if (req.method === "GET" && url.pathname === "/api/projects") return json(res, 200, { projects: await readIndex() });
+    if (req.method === "GET" && url.pathname === "/api/history") {
+      const folder = url.searchParams.get("path");
+      if (!folder) return json(res, 200, { snapshots: [] });
+      const root = await resolveRoot(folder);
+      const id = projectId(root);
+      const baseDir = path.join(DATA_DIR, "baselines");
+      let names = [];
+      try { names = (await fs.readdir(baseDir)).filter((n) => n.startsWith(id + "-") && n.endsWith(".json")).sort().reverse(); }
+      catch { names = []; }
+      const hmacKey = await getOrCreateHmacKey(DATA_DIR);
+      const snapshots = [];
+      for (const name of names.slice(0, 15)) {
+        try {
+          const data = JSON.parse(await fs.readFile(path.join(baseDir, name), "utf8"));
+          const sig = verifyBaselineSignature(data, hmacKey);
+          snapshots.push({
+            file: name,
+            createdAt: data.createdAt,
+            fileCount: Object.keys(data.files || {}).length,
+            signed: sig.signed,
+            valid: sig.valid,
+          });
+        } catch {}
+      }
+      return json(res, 200, { snapshots });
+    }
     if (req.method === "GET" && url.pathname === "/api/browse") return json(res, 200, await browse(url.searchParams.get("path")));
     if (req.method === "GET" && url.pathname === "/api/watch/status") return json(res, 200, liveWatcher.status());
     if (req.method === "GET" && url.pathname === "/api/alerts/config") {

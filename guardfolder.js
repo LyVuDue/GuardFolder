@@ -39,10 +39,31 @@ async function sha256(file) {
   return hash.digest("hex");
 }
 
+async function loadGuardIgnore(root) {
+  try {
+    const raw = await fs.readFile(path.join(root, ".guardignore"), "utf8");
+    return raw.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  } catch {
+    return [];
+  }
+}
+
+function isIgnored(relative, name, patterns) {
+  for (const p of patterns) {
+    if (p.startsWith("*.")) {
+      if (name.toLowerCase().endsWith(p.slice(1).toLowerCase())) return true;
+    } else if (relative === p || name === p || relative.startsWith(p.replace(/\/$/, "") + "/")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function scan(root) {
   const files = Object.create(null);
   const skipped = [];
   const errors = [];
+  const ignorePatterns = await loadGuardIgnore(root);
   const pending = [root];
 
   while (pending.length) {
@@ -58,6 +79,10 @@ async function scan(root) {
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
       const relative = normalizedRelative(root, fullPath);
+      if (isIgnored(relative, entry.name, ignorePatterns)) {
+        skipped.push(relative + " (.guardignore)");
+        continue;
+      }
       try {
         if (entry.isSymbolicLink()) {
           skipped.push(relative + " (liên kết)");

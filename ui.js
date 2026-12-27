@@ -107,6 +107,7 @@ function resetReport() {
     ? "Bản chuẩn đã có. Bấm Quét thay đổi để kiểm tra."
     : "Tạo bản chuẩn, sau đó quét để xem thay đổi.";
   $("table-subtitle").textContent = "Chưa có kết quả quét.";
+  $("html-button").disabled = true;
   $("json-button").disabled = true;
   $("csv-button").disabled = true;
   $("filter").value = "all";
@@ -159,6 +160,7 @@ function showReport(report) {
   $("scan-meta").textContent = `Quét lúc ${dateText(report.scannedAt)} · ${report.scannedCount} file · Bản chuẩn ${dateText(report.project.baselineAt)}`;
   const total = rows().length;
   $("table-subtitle").textContent = total ? `${total} thay đổi được phát hiện.` : "Không phát hiện thay đổi.";
+  $("html-button").disabled = false;
   $("json-button").disabled = false;
   $("csv-button").disabled = false;
   $("warning").hidden = true;
@@ -221,6 +223,13 @@ function exportReport(format) {
   if (!state.report) return;
   const stamp = new Date(state.report.scannedAt).toISOString().replace(/[:.]/g, "-");
   if (format === "json") return download(`GuardFolder-${stamp}.json`, JSON.stringify(state.report, null, 2), "application/json");
+  if (format === "html") {
+    const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const list = rows().map(r => `<tr><td><code>${esc(r.file)}</code></td><td><strong>${esc(r.label)}</strong></td></tr>`).join("");
+    const hmacBadge = state.report.baselineSigned ? (state.report.signatureValid ? "HMAC-SHA256 Verified" : "HMAC INVALID") : "Unsigned";
+    const doc = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>GuardFolder Audit Report</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#0f172a;color:#fff}</style></head><body><h1>GuardFolder — Báo Cáo Toàn Vẹn Tệp Tin (FIM)</h1><p>Thư mục: <code>${esc(state.report.project.root)}</code> | Thời điểm quét: ${esc(state.report.scannedAt)} | Chữ ký bản chuẩn: <strong>${hmacBadge}</strong> | Tổng tệp: ${state.report.scannedCount}</p><p>Thêm: <strong>${state.report.added.length}</strong> · Sửa: <strong>${state.report.modified.length}</strong> · Xóa: <strong>${state.report.deleted.length}</strong></p><table><thead><tr><th>Tệp tin</th><th>Trạng thái</th></tr></thead><tbody>${list || '<tr><td colspan="2">Không phát hiện thay đổi.</td></tr>'}</tbody></table></body></html>`;
+    return download(`GuardFolder-${stamp}.html`, doc, "text/html;charset=utf-8");
+  }
   const lines = [["Đường dẫn gốc", "File", "Trạng thái", "Thời điểm quét"],
     ...rows().map(row => [state.report.project.root, row.file, row.label, state.report.scannedAt])];
   download(`GuardFolder-${stamp}.csv`, "\uFEFF" + lines.map(line => line.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
@@ -320,8 +329,28 @@ $("baseline-button").addEventListener("click", baseline);
 $("check-button").addEventListener("click", check);
 $("filter").addEventListener("change", renderTable);
 $("search").addEventListener("input", renderTable);
+async function loadHistory() {
+  const folder = $("folder-path").value.trim();
+  if (!folder) {
+    $("history-box").textContent = "Lịch sử bản chuẩn: Chọn thư mục để xem các snapshot đã ký HMAC-SHA256.";
+    return;
+  }
+  try {
+    const data = await api("/api/history?path=" + encodeURIComponent(folder));
+    if (!data.snapshots.length) {
+      $("history-box").textContent = "Lịch sử bản chuẩn: Chưa có snapshot nào cho thư mục này.";
+      return;
+    }
+    $("history-box").textContent = "Snapshot HMAC-SHA256 (" + data.snapshots.length + "): " +
+      data.snapshots.slice(0, 4).map(s => `${dateText(s.createdAt)} (${s.fileCount} file · ${s.signed ? (s.valid ? "HMAC OK" : "GIẢ MẠO!") : "v1"})`).join("  |  ");
+  } catch {}
+}
+
+$("html-button").addEventListener("click", () => exportReport("html"));
 $("json-button").addEventListener("click", () => exportReport("json"));
 $("csv-button").addEventListener("click", () => exportReport("csv"));
+$("folder-path").addEventListener("change", loadHistory);
+$("baseline-button").addEventListener("click", () => setTimeout(loadHistory, 600));
 $("browse-button").addEventListener("click", async () => {
   $("picker").hidden = false;
   const current = $("folder-path").value.trim();

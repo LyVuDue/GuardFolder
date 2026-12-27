@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { scan } = require("./guardfolder");
 const {
   getOrCreateHmacKey,
   signBaselinePayload,
@@ -11,6 +12,24 @@ const {
   formatTelegramMessage,
   sendTelegramAlert,
 } = require("./security-v2");
+
+test(".guardignore excludes matching files and folders during scan", async () => {
+  const temp = await fs.mkdtemp(path.join(__dirname, "test-ignore-"));
+  try {
+    await fs.writeFile(path.join(temp, ".guardignore"), "*.tmp\ncache\n");
+    await fs.writeFile(path.join(temp, "app.js"), "console.log(1);");
+    await fs.writeFile(path.join(temp, "debug.tmp"), "temp");
+    await fs.mkdir(path.join(temp, "cache"));
+    await fs.writeFile(path.join(temp, "cache", "data.bin"), "cached");
+    const res = await scan(temp);
+    assert.ok("app.js" in res.files);
+    assert.ok(!("debug.tmp" in res.files));
+    assert.ok(!("cache/data.bin" in res.files));
+    assert.ok(res.skipped.some((s) => s.includes(".guardignore")));
+  } finally {
+    await fs.rm(temp, { recursive: true, force: true });
+  }
+});
 
 test("HMAC-SHA256 signs baseline and detects tampering", async () => {
   const temp = await fs.mkdtemp(path.join(__dirname, "test-v2-"));

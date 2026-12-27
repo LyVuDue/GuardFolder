@@ -49,6 +49,7 @@ function setBusy(value) {
   $("browse-button").disabled = value;
   $("baseline-button").disabled = value;
   $("check-button").disabled = value;
+  $("canary-button").disabled = value;
   if (value) $("action-note").textContent = "Đang xử lý, vui lòng chờ...";
   else renderActions();
 }
@@ -60,6 +61,7 @@ function renderActions() {
   $("baseline-button").textContent = project ? "Cập nhật bản chuẩn" : "Tạo bản chuẩn";
   $("baseline-button").disabled = !folder;
   $("check-button").disabled = !project;
+  $("canary-button").disabled = !folder;
   $("action-note").textContent = !folder ? "Chưa chọn thư mục" : project
     ? `Bản chuẩn: ${dateText(project.baselineAt)} · ${project.fileCount} file`
     : "Chưa có bản chuẩn cho thư mục này";

@@ -256,9 +256,11 @@ async function refreshWatchStatus() {
     $("watch-pill").textContent = st.active ? "ĐANG GIÁM SÁT" : "TẮT";
     $("watch-button").textContent = st.active ? "Tắt giám sát Real-time" : "Bật giám sát Real-time";
     if (!st.active) {
+      if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
       $("watch-feed").textContent = "Chưa bật giám sát thời gian thực.";
       return;
     }
+    if (!watchTimer) watchTimer = setInterval(refreshWatchStatus, 2500);
     if (!st.events.length) {
       $("watch-feed").textContent = `Đang theo dõi ${st.folder} — Chưa có sự kiện mới.`;
     } else {

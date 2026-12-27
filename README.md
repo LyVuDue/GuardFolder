@@ -33,8 +33,7 @@ CLI và giao diện dùng hai kiểu lưu baseline riêng. Mã thoát CLI: `0` k
 
 ## Giới hạn
 
-- Quét thủ công; chưa có lịch chạy nền.
-- Bỏ qua liên kết tượng trưng và file đặc biệt. Nếu một file đổi ngay trong lúc đọc, chương trình báo lỗi để bạn quét lại.
+- Bỏ qua liên kết tượng trưng, file đặc biệt và các mẫu liệt kê trong tệp `.guardignore`. Nếu một file đổi ngay trong lúc đọc, chương trình báo lỗi để bạn quét lại.
 - Chỉ phát hiện khác biệt nội dung. Nó không xác định ai sửa file hoặc thay đổi đó có độc hại không.
 - Người có quyền sửa cả chương trình và dữ liệu baseline có thể làm kết quả mất tin cậy. Muốn dùng trong môi trường nghiêm túc, cần bảo vệ thư mục `data` bằng quyền truy cập phù hợp.
 
@@ -45,5 +44,6 @@ Chạy `node --test` trong thư mục chương trình.
 
 ## Nâng cấp GuardFolder v2.0
 - **Chữ ký chống giả mạo HMAC-SHA256 (`security-v2.js`):** Tự động sinh khóa bí mật cục bộ (`data/hmac.key`) và ký toàn bộ tệp bản chuẩn; phát hiện ngay nếu kẻ tấn công chỉnh sửa file `baseline.json`.
+- **Lịch sử Snapshot & loại trừ `.guardignore`:** Hiển thị danh sách các bản chuẩn đã lưu kèm trạng thái xác thực chữ ký HMAC-SHA256 (`/api/history`), hỗ trợ tệp `.guardignore` loại trừ thư mục tạm (`*.tmp`, `cache`, `node_modules`).
 - **Giám sát thời gian thực (`fs.watch`):** Theo dõi thay đổi file theo thời gian thực ngay trên giao diện Web (`/api/watch/start`, `/api/watch/stop`, `/api/watch/status`).
-- **Cảnh báo Telegram Bot:** Gửi thông báo tức thời qua Telegram Bot API khi phát hiện file bị thêm/sửa/xóa lúc quét hoặc từ Real-time Watcher.
+- **Cảnh báo Telegram Bot & Xuất HTML/JSON/CSV:** Gửi thông báo tức thời qua Telegram Bot API và xuất báo cáo kiểm toán ra HTML, JSON hoặc CSV.

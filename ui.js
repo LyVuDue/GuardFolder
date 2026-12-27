@@ -99,6 +99,7 @@ function setPath(value) {
   resetReport();
   renderProjects();
   renderActions();
+  loadHistory();
 }
 
 function resetReport() {

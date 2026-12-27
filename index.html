@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1721">
+  <title>GuardFolder — Theo dõi tính toàn vẹn file</title>
+  <link rel="stylesheet" href="/ui.css">
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">G</div><div><strong>GuardFolder</strong><span>File integrity monitor</span></div></div>
+      <div class="sidebar-section">
+        <div class="sidebar-heading"><span>THƯ MỤC ĐÃ LƯU</span><span id="project-count">0</span></div>
+        <div id="project-list" class="project-list"></div>
+      </div>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Chạy cục bộ trên máy bạn</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><span>TRANG TỔNG QUAN</span><span class="topbar-right"><span class="status-dot"></span> Không cần mạng Internet</span></header>
+      <div class="content">
+        <div class="heading-row"><div><div class="eyebrow">CÔNG CỤ AN TOÀN THÔNG TIN</div><h1>Theo dõi tính toàn vẹn file</h1><p class="lead">Tạo bản chuẩn cho thư mục và phát hiện file được thêm, sửa hoặc xóa bằng SHA-256.</p></div><div class="shield" aria-hidden="true">✓</div></div>
+
+        <section class="panel target-panel" aria-labelledby="target-heading">
+          <div class="panel-heading"><div><h2 id="target-heading">Thư mục cần theo dõi</h2><p>Chọn một thư mục thật trên máy. GuardFolder chỉ đọc các file bên trong.</p></div><span class="step-pill">BƯỚC 01</span></div>
+          <label for="folder-path" class="field-label">ĐƯỜNG DẪN THƯ MỤC</label>
+          <div class="path-row"><input id="folder-path" type="text" spellcheck="false" autocomplete="off" placeholder="Ví dụ: D:\DuAnCuaToi"><button id="browse-button" class="btn btn-outline" type="button">Duyệt thư mục</button></div>
+          <div class="action-row"><button id="baseline-button" class="btn btn-primary" type="button">Tạo bản chuẩn</button><button id="check-button" class="btn btn-dark" type="button">Quét thay đổi</button><button id="watch-button" class="btn btn-outline" type="button">Bật giám sát Real-time</button><span id="action-note" class="action-note">Chưa chọn thư mục</span></div>
+        </section>
+
+        <section class="panel" aria-labelledby="pro-heading" style="margin-top:16px">
+          <div class="panel-heading"><div><h2 id="pro-heading">GuardFolder Pro v2.0 — Giám sát thời gian thực &amp; Cảnh báo Telegram</h2><p>Bản chuẩn được ký chống giả mạo bằng <strong>HMAC-SHA256</strong>. Có thể bật giám sát sự kiện file trực tiếp và đẩy cảnh báo qua Telegram Bot.</p></div><span id="watch-pill" class="step-pill">TẮT</span></div>
+          <div class="path-row" style="margin-top:8px"><input id="tg-token" type="password" placeholder="Telegram Bot Token (tùy chọn)"><input id="tg-chat" type="text" placeholder="Telegram Chat ID"><button id="tg-save" class="btn btn-outline" type="button">Lưu cảnh báo</button><button id="tg-test" class="btn btn-outline" type="button">Thử gửi</button></div>
+          <div id="watch-feed" class="muted" style="margin-top:10px;font-family:Consolas,monospace;font-size:12px">Chưa bật giám sát thời gian thực.</div>
+        </section>
+
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+        <div id="warning" class="warning" role="alert" hidden></div>
+
+        <section class="results" aria-labelledby="results-heading">
+          <div class="results-heading"><div><div class="eyebrow">KẾT QUẢ KIỂM TRA</div><h2 id="results-heading">Tình trạng thư mục</h2><p id="scan-meta" class="muted">Tạo bản chuẩn, sau đó quét để xem thay đổi.</p></div><div class="export-row"><button id="json-button" class="btn btn-outline btn-small" type="button" disabled>Xuất JSON</button><button id="csv-button" class="btn btn-outline btn-small" type="button" disabled>Xuất CSV</button></div></div>
+          <div class="stats"><div class="stat stat-added"><div class="stat-label"><span class="stat-icon">＋</span> File mới</div><strong id="added-count">—</strong><small>Được thêm từ lần tạo bản chuẩn</small></div><div class="stat stat-modified"><div class="stat-label"><span class="stat-icon">✎</span> File đã sửa</div><strong id="modified-count">—</strong><small>Nội dung không còn khớp</small></div><div class="stat stat-deleted"><div class="stat-label"><span class="stat-icon">−</span> File đã xóa</div><strong id="deleted-count">—</strong><small>Không còn trong thư mục</small></div></div>
+          <div class="panel table-panel"><div class="table-top"><div><h3>Chi tiết thay đổi</h3><p id="table-subtitle">Chưa có kết quả quét.</p></div><div class="table-controls"><select id="filter" aria-label="Lọc loại thay đổi"><option value="all">Tất cả thay đổi</option><option value="added">File mới</option><option value="modified">File đã sửa</option><option value="deleted">File đã xóa</option></select><input id="search" type="search" placeholder="Tìm tên file" aria-label="Tìm tên file"></div></div><div class="table-scroll"><table><thead><tr><th>FILE</th><th>TRẠNG THÁI</th></tr></thead><tbody id="changes-body"><tr><td colspan="2" class="empty-cell"><span class="empty-icon">◎</span><strong>Chưa có dữ liệu</strong><span>Chọn thư mục, tạo bản chuẩn rồi quét thay đổi.</span></td></tr></tbody></table></div></div>
+        </section>
+        <footer>GuardFolder lưu bản chuẩn trong thư mục <code>data</code> cạnh chương trình. Kết quả quét không cho biết ai đã sửa file.</footer>
+      </div>
+    </main>
+  </div>
+
+  <div id="picker" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="picker-title"><div class="modal-head"><div><div class="eyebrow">CHỌN THƯ MỤC</div><h2 id="picker-title">Duyệt trên máy</h2></div><button id="picker-close" class="icon-button" type="button" aria-label="Đóng">×</button></div><div class="picker-path" id="picker-path">Các ổ đĩa</div><div id="picker-list" class="picker-list"></div><div class="modal-actions"><button id="picker-up" class="btn btn-outline" type="button">Lên một cấp</button><button id="picker-select" class="btn btn-primary" type="button">Chọn thư mục này</button></div></div></div>
+</body>
+</html>
